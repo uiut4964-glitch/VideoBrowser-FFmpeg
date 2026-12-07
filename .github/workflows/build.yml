@@ -24,14 +24,15 @@ jobs:
           set -euo pipefail
           unzip -q VideoBrowser-v1.14.7-fast-youtube-picker-source.zip -d source
 
-          PROJECT_DIR="$(find source -type f \\( -name settings.gradle -o -name settings.gradle.kts \\) -print -quit | xargs -r dirname)"
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "::error::Could not find settings.gradle or settings.gradle.kts in the extracted 1.14.7 source."
+          SETTINGS_FILE="$(find source -type f -name 'settings.gradle*' -print -quit)"
+          if [ -z "$SETTINGS_FILE" ]; then
+            echo "::error::Could not find a Gradle settings file in the extracted 1.14.7 source."
             echo "Archive contents (first 80 entries):"
             find source -maxdepth 4 -type f | sort | head -80
             exit 1
           fi
 
+          PROJECT_DIR="$(dirname "$SETTINGS_FILE")"
           if [ ! -f "$PROJECT_DIR/app/build.gradle" ] && [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
             echo "::error::Located Gradle settings, but the Android app module was not found."
             echo "Detected project directory: $PROJECT_DIR"
@@ -63,6 +64,7 @@ jobs:
 
       - name: Run source regression tests
         working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
         run: |
           set -euo pipefail
           shopt -s nullglob
@@ -94,16 +96,18 @@ jobs:
 
       - name: Verify the APK contains the required runtimes
         working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/debug/app-debug.apk
           test -s "$APK"
-          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libpython\\.so$'
-          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libpython\\.zip\\.so$'
-          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libqjs\\.so$'
-          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libffmpegkit\\.so$'
-          unzip -l "$APK" | grep -E 'lib/arm64-v8a/libavcodec\\.so$'
-          unzip -l "$APK" | grep -E 'assets/yt-dlp$'
+          unzip -Z1 "$APK" > /tmp/apk-entries.txt
+          grep -Fxq 'lib/arm64-v8a/libpython.so' /tmp/apk-entries.txt
+          grep -Fxq 'lib/arm64-v8a/libpython.zip.so' /tmp/apk-entries.txt
+          grep -Fxq 'lib/arm64-v8a/libqjs.so' /tmp/apk-entries.txt
+          grep -Fxq 'lib/arm64-v8a/libffmpegkit.so' /tmp/apk-entries.txt
+          grep -Fxq 'lib/arm64-v8a/libavcodec.so' /tmp/apk-entries.txt
+          grep -Fxq 'assets/yt-dlp' /tmp/apk-entries.txt
 
       - name: Upload the single APK
         uses: actions/upload-artifact@v4
