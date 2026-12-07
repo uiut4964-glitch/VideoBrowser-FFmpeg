@@ -4,7 +4,8 @@ on:
   push:
     branches: [ main ]
     paths:
-      - VideoBrowser-v1.14.6-fast-picker-source.zip
+      - VideoBrowser-v1.14.7-fast-youtube-picker-source.zip
+      - .github/workflows/build.yml
   workflow_dispatch:
 
 permissions:
@@ -17,9 +18,9 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Extract VideoBrowser 1.14.6 source
+      - name: Extract VideoBrowser 1.14.7 source
         run: |
-          unzip -q VideoBrowser-v1.14.6-fast-picker-source.zip -d source
+          unzip -q VideoBrowser-v1.14.7-fast-youtube-picker-source.zip -d source
           test -d source/2APK-main
 
       - name: Set up Java 17
@@ -79,6 +80,6 @@ jobs:
       - name: Upload the single APK
         uses: actions/upload-artifact@v4
         with:
-          name: VideoBrowser-v1.14.6-APK
+          name: VideoBrowser-v1.14.7-APK
           path: source/2APK-main/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
