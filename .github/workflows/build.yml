@@ -90,6 +90,17 @@ jobs:
           test -s app/src/main/jniLibs/arm64-v8a/libqjs.so
           test -s app/src/main/assets/yt-dlp
 
+      - name: Diagnose Kotlin source around reported compiler line
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          FILE=app/src/main/java/com/example/videobrowser/MainActivity.kt
+          echo "Showing lines 4223-4233 from $FILE"
+          nl -ba "$FILE" | sed -n '4223,4233p'
+          echo "Checking Kotlin string escape candidates in nearby lines"
+          sed -n '4218,4238p' "$FILE" | grep -nE '\\[[:alpha:]]' || true
+
       - name: Build the single VideoBrowser APK
         working-directory: ${{ env.PROJECT_DIR }}
         run: gradle :app:assembleDebug --no-daemon
