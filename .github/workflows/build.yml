@@ -4,7 +4,7 @@ on:
   push:
     branches: [ main ]
     paths:
-      - VideoBrowser-v1.14.7-fast-youtube-picker-source.zip
+      - VideoBrowser-v1.14.8-youtube-capture-source.zip
       - .github/workflows/build.yml
   workflow_dispatch:
 
@@ -18,15 +18,15 @@ jobs:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Extract VideoBrowser 1.14.7 source and locate Android project
+      - name: Extract VideoBrowser 1.14.8 source and locate Android project
         shell: bash
         run: |
           set -euo pipefail
-          unzip -q VideoBrowser-v1.14.7-fast-youtube-picker-source.zip -d source
+          unzip -q VideoBrowser-v1.14.8-youtube-capture-source.zip -d source
 
           SETTINGS_FILE="$(find source -type f -name 'settings.gradle*' -print -quit)"
           if [ -z "$SETTINGS_FILE" ]; then
-            echo "::error::Could not find a Gradle settings file in the extracted 1.14.7 source."
+            echo "::error::Could not find a Gradle settings file in the extracted 1.14.8 source."
             echo "Archive contents (first 80 entries):"
             find source -maxdepth 4 -type f | sort | head -80
             exit 1
@@ -143,6 +143,6 @@ jobs:
       - name: Upload the single APK
         uses: actions/upload-artifact@v4
         with:
-          name: VideoBrowser-v1.14.7-APK
+          name: VideoBrowser-v1.14.8-APK
           path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
