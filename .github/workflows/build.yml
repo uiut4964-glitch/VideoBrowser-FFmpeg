@@ -90,13 +90,16 @@ jobs:
           from pathlib import Path
           path = Path("tools/quality-tests/test_youtube_quality_cache.js")
           source = path.read_text(encoding="utf-8")
-          old = r"/versionCode = 50/.test(gradle) && /versionName = \"1\.14\.7\"/.test(gradle)"
-          new = r"/versionCode = 51/.test(gradle) && /versionName = \"1\.14\.8\"/.test(gradle)"
-          if source.count(old) != 1:
-              raise SystemExit("Expected exactly one stale 1.14.7 version assertion; refusing an unsafe test rewrite.")
-          source = source.replace(old, new, 1)
+          lines = source.splitlines()
+          matches = [i for i, line in enumerate(lines) if "new fix has a distinct app version" in line]
+          if len(matches) != 1:
+              raise SystemExit(f"Expected exactly one app-version regression assertion, found {len(matches)}; refusing an unsafe test rewrite.")
+          i = matches[0]
+          indent = lines[i][:len(lines[i]) - len(lines[i].lstrip())]
+          lines[i] = indent + r"""['new fix has a distinct app version', /versionCode = 51/.test(gradle) && /versionName = "1\.14\.8"/.test(gradle)],"""
+          source = "\n".join(lines) + "\n"
           path.write_text(source, encoding="utf-8")
-          if new not in source:
+          if "versionCode = 51" not in source or 'versionName = "1\\.14\\.8"' not in source:
               raise SystemExit("Updated app-version assertion did not verify.")
           print("Updated version regression: versionCode 51 / versionName 1.14.8.")
           PY
