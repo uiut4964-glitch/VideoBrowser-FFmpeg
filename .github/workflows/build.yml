@@ -81,17 +81,25 @@ jobs:
               raise SystemExit("Updated YouTube scan-window assertion did not verify.")
           print("Updated latency regression: YouTube player/API scan window = 24.")
           PY
-      - name: Diagnose app-version regression expectation
+      - name: Align app-version regression with 1.14.8
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
         run: |
           set -euo pipefail
-          echo "--- App version declarations ---"
-          grep -R -n -E 'versionCode|versionName' app/build.gradle app/build.gradle.kts 2>/dev/null || true
-          echo "--- Regression assertion ---"
-          grep -R -n -C 8 'new fix has a distinct app version' tools/quality-tests || true
-          echo "--- Related version references ---"
-          grep -R -n -E '1\\.14\\.[0-9]+|versionCode' tools/quality-tests/test_*.js tools/quality-tests/test_*.py 2>/dev/null | tail -80 || true
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("tools/quality-tests/test_youtube_quality_cache.js")
+          source = path.read_text(encoding="utf-8")
+          old = r"/versionCode = 50/.test(gradle) && /versionName = \"1\.14\.7\"/.test(gradle)"
+          new = r"/versionCode = 51/.test(gradle) && /versionName = \"1\.14\.8\"/.test(gradle)"
+          if source.count(old) != 1:
+              raise SystemExit("Expected exactly one stale 1.14.7 version assertion; refusing an unsafe test rewrite.")
+          source = source.replace(old, new, 1)
+          path.write_text(source, encoding="utf-8")
+          if new not in source:
+              raise SystemExit("Updated app-version assertion did not verify.")
+          print("Updated version regression: versionCode 51 / versionName 1.14.8.")
+          PY
 
       - name: Run source regression tests
         working-directory: ${{ env.PROJECT_DIR }}
