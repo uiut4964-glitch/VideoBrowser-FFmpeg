@@ -81,6 +81,18 @@ jobs:
               raise SystemExit("Updated YouTube scan-window assertion did not verify.")
           print("Updated latency regression: YouTube player/API scan window = 24.")
           PY
+      - name: Diagnose app-version regression expectation
+        working-directory: ${{ env.PROJECT_DIR }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "--- App version declarations ---"
+          grep -R -n -E 'versionCode|versionName' app/build.gradle app/build.gradle.kts 2>/dev/null || true
+          echo "--- Regression assertion ---"
+          grep -R -n -C 8 'new fix has a distinct app version' tools/quality-tests || true
+          echo "--- Related version references ---"
+          grep -R -n -E '1\\.14\\.[0-9]+|versionCode' tools/quality-tests/test_*.js tools/quality-tests/test_*.py 2>/dev/null | tail -80 || true
+
       - name: Run source regression tests
         working-directory: ${{ env.PROJECT_DIR }}
         shell: bash
